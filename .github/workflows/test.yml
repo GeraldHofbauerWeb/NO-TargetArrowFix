@@ -1,0 +1,23 @@
+name: Tests
+
+# The arrow math has no game or Unity dependency, so CI can test it without
+# the game's assemblies. Plugin builds and releases happen locally (scripts/).
+# GitHub-hosted runner on purpose: a public repo must not run fork PRs on a
+# self-hosted machine.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: '8.0.x'
+      - run: dotnet test tests/NOTargetArrowFix.Tests.csproj
