@@ -21,3 +21,22 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - run: dotnet test tests/NOTargetArrowFix.Tests.csproj
+
+  # Meldet das Ergebnis an pipepush. PRs aus Forks bekommen keine Secrets,
+  # dort wird der Schritt einfach übersprungen.
+  notify:
+    name: Notify pipepush
+    if: always()
+    needs: [test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Notify pipepush
+        env:
+          PIPEPUSH_TOKEN: ${{ secrets.PIPEPUSH_TOKEN }}
+          PIPEPUSH_SERVER: ${{ vars.PIPEPUSH_SERVER || 'https://pipepush.geraldhofbauer.net' }}
+          STATUS: ${{ (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) && 'failure' || 'success' }}
+        run: |
+          if [ -z "$PIPEPUSH_TOKEN" ]; then echo "PIPEPUSH_TOKEN fehlt, keine Benachrichtigung."; exit 0; fi
+          curl -sf -X POST "$PIPEPUSH_SERVER/api/webhook" \
+            -H "Content-Type: application/json" \
+            -d "{\"token\":\"$PIPEPUSH_TOKEN\",\"status\":\"$STATUS\",\"pipeline\":\"$GITHUB_WORKFLOW\",\"branch\":\"$GITHUB_REF_NAME\",\"commit\":\"$GITHUB_SHA\",\"runId\":\"$GITHUB_RUN_NUMBER\"}"
